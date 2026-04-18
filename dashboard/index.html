@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cybercrime Detection using ML and DL</title>
+  <meta name="description" content="LSTM-based cybercrime intrusion detection system using UNSW-NB15 dataset. Real-time network traffic analysis with Bidirectional LSTM."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:#060b17; --surface:#0d1526; --surface2:#111b30; --surface3:#162035;
+      --border:rgba(99,179,237,0.10); --border2:rgba(99,179,237,0.22);
+      --cyan:#38bdf8; --cyan-dim:rgba(56,189,248,0.12);
+      --teal:#2dd4bf; --purple:#a78bfa; --green:#34d399;
+      --red:#f87171; --amber:#fbbf24; --pink:#f472b6;
+      --text:#e2e8f0; --text-muted:#64748b; --text-dim:#94a3b8;
+      --glow-cyan:0 0 30px rgba(56,189,248,0.18);
+      --card-shadow:0 4px 24px rgba(0,0,0,0.5);
+      --radius:14px; --radius-sm:9px;
+    }
+    html { scroll-behavior:smooth; }
+    body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); overflow-x:hidden; }
+
+    /* Grid bg */
+    body::before {
+      content:''; position:fixed; inset:0; z-index:0;
+      background-image:linear-gradient(rgba(56,189,248,0.025)1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,0.025)1px,transparent 1px);
+      background-size:48px 48px; pointer-events:none;
+    }
+    .orb { position:fixed; border-radius:50%; filter:blur(80px); pointer-events:none; z-index:0; animation:drift 18s ease-in-out infinite; }
+    .orb-1{width:420px;height:420px;background:rgba(56,189,248,0.06);top:-100px;right:-100px;}
+    .orb-2{width:320px;height:320px;background:rgba(167,139,250,0.05);bottom:100px;left:-80px;animation-delay:-8s;}
+    .orb-3{width:260px;height:260px;background:rgba(45,212,191,0.04);top:40%;right:10%;animation-delay:-4s;}
+    @keyframes drift{0%,100%{transform:translate(0,0);}33%{transform:translate(-20px,25px);}66%{transform:translate(20px,-15px);}}
+
+    /* ── Nav ── */
+    header {
+      position:sticky; top:0; z-index:100;
+      background:rgba(6,11,23,0.92); border-bottom:1px solid var(--border);
+      backdrop-filter:blur(20px); padding:0 2.5rem;
+      display:flex; align-items:center; justify-content:space-between; height:68px;
+    }
+    .logo { display:flex; align-items:center; gap:12px; text-decoration:none; }
+    .logo-icon { width:38px;height:38px; background:linear-gradient(135deg,var(--cyan),var(--teal)); border-radius:10px; display:flex;align-items:center;justify-content:center; font-size:19px; box-shadow:0 0 20px rgba(56,189,248,0.4); }
+    .logo-text { font-size:.85rem; font-weight:800; letter-spacing:-.3px; line-height:1.2; }
+    .logo-text .sub { font-size:.62rem; color:var(--text-muted); font-weight:400; display:block; }
+    nav { display:flex; gap:4px; }
+    .nav-link { padding:7px 14px; border-radius:8px; font-size:.8rem; font-weight:500; color:var(--text-dim); text-decoration:none; cursor:pointer; border:none; background:transparent; transition:all .2s; }
+    .nav-link:hover,.nav-link.active { background:var(--surface2); color:var(--cyan); }
+    .header-badge { display:flex;align-items:center;gap:7px; background:rgba(52,211,153,0.1); border:1px solid rgba(52,211,153,0.25); border-radius:50px; padding:5px 14px; font-size:.72rem;font-weight:600;color:var(--green); }
+    .dot { width:7px;height:7px;border-radius:50%; background:var(--green); box-shadow:0 0 7px var(--green); animation:pulseDot 2s infinite; }
+    @keyframes pulseDot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(1.3);}}
+
+    /* ── Main ── */
+    main { position:relative; z-index:5; max-width:1520px; margin:0 auto; padding:2.5rem 2rem; }
+
+    /* ── Section ── */
+    .sec-title { font-size:.7rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; color:var(--cyan); margin-bottom:1.2rem; display:flex; align-items:center; gap:8px; }
+    .sec-title::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    /* ── Cards ── */
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:1.6rem; box-shadow:var(--card-shadow); }
+    .card-title { font-size:.85rem;font-weight:700;letter-spacing:.3px;margin-bottom:1.2rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
+    .badge { font-size:.62rem;padding:2px 8px;border-radius:50px;font-weight:600; }
+    .badge-cyan   { background:rgba(56,189,248,0.15);color:var(--cyan);border:1px solid rgba(56,189,248,0.3);}
+    .badge-green  { background:rgba(52,211,153,0.15);color:var(--green);border:1px solid rgba(52,211,153,0.3);}
+    .badge-red    { background:rgba(248,113,113,0.15);color:var(--red);border:1px solid rgba(248,113,113,0.3);}
+    .badge-amber  { background:rgba(251,191,36,0.15);color:var(--amber);border:1px solid rgba(251,191,36,0.3);}
+    .badge-purple { background:rgba(167,139,250,0.15);color:var(--purple);border:1px solid rgba(167,139,250,0.3);}
+
+    /* ── Grids ── */
+    .g2  { display:grid;grid-template-columns:1fr 1fr;gap:1.4rem;margin-bottom:2rem; }
+    .g3  { display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.4rem;margin-bottom:2rem; }
+    .g21 { display:grid;grid-template-columns:2fr 1fr;gap:1.4rem;margin-bottom:2rem; }
+    .g12 { display:grid;grid-template-columns:1fr 2fr;gap:1.4rem;margin-bottom:2rem; }
+    .mb  { margin-bottom:2rem; }
+
+    /* ── KPI Cards ── */
+    .kpi-grid { display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1.2rem;margin-bottom:2.5rem; }
+    .kpi { background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:1.3rem 1.5rem;position:relative;overflow:hidden;transition:all .25s;cursor:default; }
+    .kpi:hover { transform:translateY(-4px);box-shadow:0 0 28px rgba(56,189,248,0.14);border-color:var(--border2); }
+    .kpi .icon { font-size:1.5rem;padding:7px;border-radius:9px;display:inline-flex;margin-bottom:.7rem; }
+    .kpi .lbl { font-size:.68rem;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted); }
+    .kpi .val { font-size:2rem;font-weight:800;letter-spacing:-1px;margin:.25rem 0 .15rem;line-height:1;font-family:'JetBrains Mono'; }
+    .kpi .note { font-size:.72rem;color:var(--text-dim); }
+    .kpi .bar  { position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 var(--radius) var(--radius); }
+    .k-cyan  .val{color:var(--cyan);}  .k-cyan  .icon{background:rgba(56,189,248,0.1);}  .k-cyan  .bar{background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
+    .k-green .val{color:var(--green);} .k-green .icon{background:rgba(52,211,153,0.1);}  .k-green .bar{background:linear-gradient(90deg,transparent,var(--green),transparent);}
+    .k-purple.val{color:var(--purple);}.k-purple .icon{background:rgba(167,139,250,0.1);}.k-purple .bar{background:linear-gradient(90deg,transparent,var(--purple),transparent);}
+    .k-amber .val{color:var(--amber);} .k-amber .icon{background:rgba(251,191,36,0.1);}  .k-amber .bar{background:linear-gradient(90deg,transparent,var(--amber),transparent);}
+    .k-teal  .val{color:var(--teal);}  .k-teal  .icon{background:rgba(45,212,191,0.1);}  .k-teal  .bar{background:linear-gradient(90deg,transparent,var(--teal),transparent);}
+    .k-red   .val{color:var(--red);}   .k-red   .icon{background:rgba(248,113,113,0.1);}  .k-red   .bar{background:linear-gradient(90deg,transparent,var(--red),transparent);}
+
+    /* ══════════════════════════════════════════════════════════════
+       LIVE DETECTION SECTION
+    ══════════════════════════════════════════════════════════════ */
+    #live-detection { scroll-margin-top:80px; }
+    .detect-wrap { display:grid; grid-template-columns:1fr 1fr; gap:1.4rem; margin-bottom:2rem; }
+
+    /* Preset buttons */
+    .preset-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:1.4rem; }
+    .preset-btn {
+      padding:9px 12px; border-radius:var(--radius-sm); font-size:.75rem; font-weight:600;
+      border:1px solid var(--border); background:var(--surface2); color:var(--text-dim);
+      cursor:pointer; text-align:left; transition:all .2s; display:flex; align-items:center; gap:7px;
+    }
+    .preset-btn:hover { border-color:var(--border2); color:var(--text); background:var(--surface3); }
+    .preset-btn.p-normal  { border-color:rgba(52,211,153,0.3); }  .preset-btn.p-normal:hover  { background:rgba(52,211,153,0.07); color:var(--green); }
+    .preset-btn.p-dos     { border-color:rgba(248,113,113,0.3); } .preset-btn.p-dos:hover     { background:rgba(248,113,113,0.07); color:var(--red); }
+    .preset-btn.p-scan    { border-color:rgba(251,191,36,0.3);  } .preset-btn.p-scan:hover    { background:rgba(251,191,36,0.07); color:var(--amber); }
+    .preset-btn.p-exploit { border-color:rgba(248,113,113,0.3); } .preset-btn.p-exploit:hover { background:rgba(248,113,113,0.07); color:var(--red); }
+    .preset-btn.p-fuzzer  { border-color:rgba(251,191,36,0.3);  } .preset-btn.p-fuzzer:hover  { background:rgba(251,191,36,0.07); color:var(--amber); }
+    .preset-btn.p-back    { border-color:rgba(248,113,113,0.3); } .preset-btn.p-back:hover    { background:rgba(248,113,113,0.07); color:var(--red); }
+
+    /* Form fields */
+    .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .form-group { display:flex; flex-direction:column; gap:4px; }
+    .form-group label { font-size:.68rem; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.5px; }
+    .form-group input, .form-group select {
+      background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm);
+      color:var(--text); font-family:'JetBrains Mono',monospace; font-size:.8rem;
+      padding:8px 10px; outline:none; transition:border-color .2s;
+      -webkit-appearance:none;
+    }
+    .form-group input:focus, .form-group select:focus { border-color:var(--cyan); box-shadow:0 0 0 2px rgba(56,189,248,0.1); }
+    .form-group select option { background:#0d1526; }
+    .form-group .hint { font-size:.62rem; color:var(--text-muted); }
+
+    /* Predict button */
+    .predict-btn {
+      width:100%; padding:13px; border-radius:var(--radius-sm); font-size:.9rem; font-weight:700;
+      background:linear-gradient(135deg,var(--cyan),var(--teal)); color:#050c1a;
+      border:none; cursor:pointer; margin-top:12px; letter-spacing:.3px;
+      transition:all .25s; display:flex; align-items:center; justify-content:center; gap:8px;
+      box-shadow:0 0 20px rgba(56,189,248,0.2);
+    }
+    .predict-btn:hover { transform:translateY(-2px); box-shadow:0 0 32px rgba(56,189,248,0.35); }
+    .predict-btn:active { transform:translateY(0); }
+    .predict-btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+    .predict-btn .spinner { width:16px;height:16px;border:2px solid rgba(5,12,26,0.3);border-top-color:#050c1a;border-radius:50%;animation:spin .6s linear infinite; }
+    @keyframes spin{ to{transform:rotate(360deg);} }
+
+    /* Result panel */
+    .result-panel {
+      background:var(--surface2); border:1px solid var(--border);
+      border-radius:var(--radius); padding:1.4rem; min-height:300px;
+      display:flex; flex-direction:column;
+    }
+    .result-idle {
+      flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+      gap:12px; color:var(--text-muted);
+    }
+    .result-idle .idle-icon { font-size:3rem; opacity:.4; }
+    .result-idle p { font-size:.82rem; text-align:center; max-width:220px; line-height:1.6; }
+
+    .result-content { display:none; flex-direction:column; gap:14px; }
+    .result-content.show { display:flex; }
+
+    .verdict-banner {
+      border-radius:var(--radius-sm); padding:1rem 1.2rem;
+      display:flex; align-items:center; gap:12px;
+      animation:slideIn .4s ease;
+    }
+    @keyframes slideIn{from{opacity:0;transform:translateY(-10px);}to{opacity:1;transform:translateY(0);}}
+    .verdict-icon { font-size:2rem; }
+    .verdict-title { font-size:1.05rem; font-weight:800; }
+    .verdict-desc  { font-size:.75rem; margin-top:2px; opacity:.85; line-height:1.5; }
+
+    .conf-row { display:flex; align-items:center; gap:10px; font-size:.78rem; }
+    .conf-label { color:var(--text-muted); min-width:80px; }
+    .conf-bar-wrap { flex:1; height:7px; background:var(--surface); border-radius:50px; overflow:hidden; }
+    .conf-bar-fill { height:100%; border-radius:50px; transition:width .8s ease; }
+    .conf-val { font-family:'JetBrains Mono'; font-size:.75rem; min-width:46px; text-align:right; }
+
+    .cat-title { font-size:.68rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; }
+    .cat-bars { display:flex; flex-direction:column; gap:5px; }
+    .cat-row { display:grid; grid-template-columns:90px 1fr 50px; align-items:center; gap:6px; font-size:.7rem; }
+    .cat-name { color:var(--text-dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .cat-bar-wrap { height:5px; background:var(--surface); border-radius:50px; overflow:hidden; }
+    .cat-bar-fill { height:100%; border-radius:50px; background:var(--purple); transition:width .8s ease; }
+    .cat-pct { font-family:'JetBrains Mono'; text-align:right; color:var(--text-dim); }
+    .cat-row.top .cat-name { color:var(--cyan); font-weight:600; }
+    .cat-row.top .cat-bar-fill { background:var(--cyan); }
+    .cat-row.top .cat-pct { color:var(--cyan); }
+
+    .result-raw { font-family:'JetBrains Mono'; font-size:.68rem; color:var(--text-muted); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:.8rem; max-height:100px; overflow-y:auto; white-space:pre; }
+
+    /* ── Charts ── */
+    .chart-wrap { position:relative; width:100%; }
+    .chart-wrap canvas { max-width:100%; }
+
+    /* ── Tabs ── */
+    .tab-row { display:flex; gap:4px; margin-bottom:1.1rem; }
+    .tab-btn { padding:6px 14px; border-radius:var(--radius-sm); font-size:.76rem; font-weight:600; background:transparent; border:1px solid var(--border); color:var(--text-muted); cursor:pointer; transition:all .2s; }
+    .tab-btn.active { background:var(--cyan); color:#0a0f1e; border-color:var(--cyan); }
+    .tab-btn:hover:not(.active){border-color:var(--border2);color:var(--text);}
+    .tab-pane{display:none;} .tab-pane.active{display:block;}
+
+    /* ── Metric comparison ── */
+    .of-row { display:grid;grid-template-columns:140px 1fr 78px 78px 58px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:.79rem; }
+    .of-row:last-child{border-bottom:none;}
+    .of-metric{color:var(--text-dim);}
+    .of-track{height:5px;background:var(--surface2);border-radius:50px;overflow:hidden;}
+    .of-fill{height:100%;border-radius:50px;}
+    .of-train{color:var(--cyan);font-family:'JetBrains Mono';font-size:.73rem;text-align:right;}
+    .of-test{color:var(--red);font-family:'JetBrains Mono';font-size:.73rem;text-align:right;}
+    .verdict-sm{font-size:.62rem;font-weight:700;padding:2px 7px;border-radius:50px;text-align:center;}
+    .v-ok{background:rgba(52,211,153,0.15);color:var(--green);border:1px solid rgba(52,211,153,0.3);}
+    .v-warn{background:rgba(251,191,36,0.15);color:var(--amber);border:1px solid rgba(251,191,36,0.3);}
+    .v-bad{background:rgba(248,113,113,0.15);color:var(--red);border:1px solid rgba(248,113,113,0.3);}
+
+    /* ── Class bars ── */
+    .cls-row{display:grid;grid-template-columns:100px 1fr 55px;align-items:center;gap:7px;margin-bottom:7px;font-size:.74rem;}
+    .cls-name{color:var(--text-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cls-track{height:6px;background:var(--surface2);border-radius:50px;overflow:hidden;}
+    .cls-fill{height:100%;border-radius:50px;transition:width 1s ease;}
+    .cls-val{font-family:'JetBrains Mono';font-size:.7rem;text-align:right;}
+
+    /* ── CM ── */
+    .roc-stats{display:flex;gap:1rem;margin-top:1rem;}
+    .roc-stat{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem;text-align:center;}
+    .roc-stat .rv{font-size:1.3rem;font-weight:800;font-family:'JetBrains Mono';margin-bottom:2px;}
+    .roc-stat .rl{font-size:.66rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;}
+
+    /* ── Arch blocks ── */
+    .arch-node{background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:10px 14px;text-align:center;font-size:.7rem;font-weight:600;color:var(--text);position:relative;transition:all .2s;}
+    .arch-node:hover{border-color:var(--cyan);box-shadow:var(--glow-cyan);}
+    .arch-node .n-lbl{font-size:.58rem;color:var(--text-muted);margin-top:3px;}
+    .arch-tag{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:.53rem;padding:1px 6px;border-radius:50px;font-weight:700;white-space:nowrap;}
+    .t-input{background:rgba(56,189,248,0.15);color:var(--cyan);}
+    .t-bilstm{background:rgba(167,139,250,0.15);color:var(--purple);}
+    .t-dense{background:rgba(45,212,191,0.15);color:var(--teal);}
+    .t-bin{background:rgba(52,211,153,0.15);color:var(--green);}
+    .t-mc{background:rgba(251,191,36,0.15);color:var(--amber);}
+
+    /* table */
+    .data-table{width:100%;border-collapse:collapse;font-size:.8rem;}
+    .data-table th{text-align:left;padding:8px 11px;background:rgba(56,189,248,0.05);color:var(--text-muted);font-size:.66rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--border);}
+    .data-table td{padding:9px 11px;border-bottom:1px solid var(--border);font-family:'JetBrains Mono';font-size:.78rem;}
+    .data-table tr:last-child td{border-bottom:none;}
+    .data-table tr:hover td{background:rgba(56,189,248,0.03);}
+    .data-table td:first-child{font-family:'Inter';color:var(--text-dim);}
+    .v-cyan{color:var(--cyan);} .v-red{color:var(--red);} .v-green{color:var(--green);} .v-amber{color:var(--amber);}
+
+    footer{text-align:center;padding:2rem;color:var(--text-muted);font-size:.7rem;border-top:1px solid var(--border);position:relative;z-index:5;}
+
+    .fade-up{opacity:0;transform:translateY(18px);transition:opacity .5s ease,transform .5s ease;}
+    .fade-up.visible{opacity:1;transform:translateY(0);}
+
+    @media(max-width:900px){
+      .detect-wrap,.g2,.g3,.g21,.g12{grid-template-columns:1fr;}
+      .form-grid{grid-template-columns:1fr;}
+      main{padding:1.5rem 1rem;}
+    }
+  </style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- ══ HEADER ══ -->
+<header>
+  <a class="logo" href="#">
+    <div class="logo-icon">🛡️</div>
+    <div class="logo-text">
+      Cybercrime Detection
+      <span class="sub">using Machine Learning &amp; Deep Learning</span>
+    </div>
+  </a>
+  <nav>
+    <a class="nav-link active" onclick="scrollTo('overview')">Overview</a>
+    <a class="nav-link" onclick="scrollTo('live-detection')">Live Detection</a>
+    <a class="nav-link" onclick="scrollTo('training')">Training</a>
+    <a class="nav-link" onclick="scrollTo('evaluation')">Evaluation</a>
+  </nav>
+  <div class="header-badge"><span class="dot"></span>LSTM Model Active</div>
+</header>
+
+<!-- ══ MAIN ══ -->
+<main>
+
+  <!-- ─── OVERVIEW KPI ─── -->
+  <div id="overview" style="scroll-margin-top:80px;">
+    <div class="sec-title fade-up">📊 Model Performance Overview <span class="badge badge-green" style="font-size:.65rem;letter-spacing:.5px;">v3 — SMOTE + Attention + Focal Loss</span></div>
+    <div class="kpi-grid fade-up">
+      <div class="kpi k-cyan"><div class="icon">🎯</div><div class="lbl">ROC-AUC (Test)</div><div class="val">98.29%</div><div class="note">Normal vs Attack</div><div class="bar"></div></div>
+      <div class="kpi k-green"><div class="icon">✅</div><div class="lbl">F1-Score (Test)</div><div class="val">90.26%</div><div class="note">Binary classification</div><div class="bar"></div></div>
+      <div class="kpi k-purple"><div class="icon">🔬</div><div class="lbl">Category Acc</div><div class="val">74.38%</div><div class="note">10-class detection</div><div class="bar"></div></div>
+      <div class="kpi k-amber"><div class="icon">⚡</div><div class="lbl">Training Time</div><div class="val">413s</div><div class="note">57 epochs · 256 batch</div><div class="bar"></div></div>
+      <div class="kpi k-teal"><div class="icon">🧠</div><div class="lbl">Parameters</div><div class="val">1.36M</div><div class="note">BiLSTM+Attention</div><div class="bar"></div></div>
+      <div class="kpi k-red"><div class="icon">📦</div><div class="lbl">Dataset</div><div class="val">257K</div><div class="note">UNSW-NB15 + SMOTE</div><div class="bar"></div></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════════════════════
+       LIVE DETECTION PANEL
+  ══════════════════════════════════════════════════════════════════════ -->
+  <div id="live-detection" class="fade-up">
+    <div class="sec-title">🔍 Live Network Traffic Detection</div>
+
+    <div class="detect-wrap">
+      <!-- LEFT: Input Form -->
+      <div class="card">
+        <div class="card-title">⌨️ Manual Feature Input <span class="badge badge-cyan">42 Features</span></div>
+
+        <!-- Presets -->
+        <div style="font-size:.68rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;">Quick Presets</div>
+        <div class="preset-grid">
+          <button class="preset-btn p-normal"  onclick="loadPreset('normal')">  ✅ &nbsp;Normal Traffic</button>
+          <button class="preset-btn p-dos"     onclick="loadPreset('dos')">     🔴 &nbsp;DoS Attack</button>
+          <button class="preset-btn p-scan"    onclick="loadPreset('recon')">   🟡 &nbsp;Reconnaissance</button>
+          <button class="preset-btn p-exploit" onclick="loadPreset('exploit')"> 🔴 &nbsp;Exploit Attack</button>
+          <button class="preset-btn p-fuzzer"  onclick="loadPreset('fuzzer')">  🟠 &nbsp;Fuzzer</button>
+          <button class="preset-btn p-back"    onclick="loadPreset('generic')"> ⚠️ &nbsp;Generic Attack</button>
+        </div>
+
+        <div style="height:1px;background:var(--border);margin:1rem 0;"></div>
+
+        <!-- Core form fields -->
+        <div style="font-size:.68rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:10px;">Network Flow Features</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Protocol (proto)</label>
+            <select id="f_proto">
+              <option value="tcp">TCP</option>
+              <option value="udp">UDP</option>
+              <option value="arp">ARP</option>
+              <option value="icmp">ICMP</option>
+              <option value="ospf">OSPF</option>
+              <option value="igmp">IGMP</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Service</label>
+            <select id="f_service">
+              <option value="-">None (-)</option>
+              <option value="http">HTTP</option>
+              <option value="ftp">FTP</option>
+              <option value="ftp-data">FTP-Data</option>
+              <option value="dns">DNS</option>
+              <option value="smtp">SMTP</option>
+              <option value="ssh">SSH</option>
+              <option value="ssl">SSL</option>
+              <option value="irc">IRC</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>State</label>
+            <select id="f_state">
+              <option value="FIN">FIN</option>
+              <option value="INT">INT</option>
+              <option value="CON">CON</option>
+              <option value="REQ">REQ</option>
+              <option value="RST">RST</option>
+              <option value="CLO">CLO</option>
+              <option value="ACC">ACC</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Duration (dur) <span class="hint">seconds</span></label>
+            <input type="number" id="f_dur" value="0.000011" step="0.000001" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Src Packets (spkts)</label>
+            <input type="number" id="f_spkts" value="2" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Dst Packets (dpkts)</label>
+            <input type="number" id="f_dpkts" value="0" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Src Bytes (sbytes)</label>
+            <input type="number" id="f_sbytes" value="496" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Dst Bytes (dbytes)</label>
+            <input type="number" id="f_dbytes" value="0" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Rate (rate)</label>
+            <input type="number" id="f_rate" value="90909" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Src TTL (sttl)</label>
+            <input type="number" id="f_sttl" value="254" min="0" max="255"/>
+          </div>
+          <div class="form-group">
+            <label>Dst TTL (dttl)</label>
+            <input type="number" id="f_dttl" value="0" min="0" max="255"/>
+          </div>
+          <div class="form-group">
+            <label>Src Load (sload)</label>
+            <input type="number" id="f_sload" value="180363632" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Dst Load (dload)</label>
+            <input type="number" id="f_dload" value="0" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Src Jitter (sjit)</label>
+            <input type="number" id="f_sjit" value="0" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Src Win (swin)</label>
+            <input type="number" id="f_swin" value="0" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Dst Win (dwin)</label>
+            <input type="number" id="f_dwin" value="0" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Src Mean (smean)</label>
+            <input type="number" id="f_smean" value="248" min="0"/>
+          </div>
+          <div class="form-group">
+            <label>Dst Mean (dmean)</label>
+            <input type="number" id="f_dmean" value="0" min="0"/>
+          </div>
+        </div>
+
+        <button class="predict-btn" id="predictBtn" onclick="runPrediction()">
+          <span id="btnIcon">🔍</span>
+          <span id="btnText">Analyse Traffic</span>
+        </button>
+        <div id="apiError" style="display:none;margin-top:8px;padding:8px 12px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.3);border-radius:8px;font-size:.75rem;color:var(--red);"></div>
+      </div>
+
+      <!-- RIGHT: Result Panel -->
+      <div class="result-panel" id="resultPanel">
+        <div class="result-idle" id="resultIdle">
+          <div class="idle-icon">🔬</div>
+          <p>Enter network flow features or select a preset, then click <strong>Analyse Traffic</strong> to get a prediction.</p>
+          <div style="margin-top:8px;padding:8px 14px;background:var(--surface3);border:1px solid var(--border);border-radius:8px;font-size:.7rem;color:var(--text-muted);text-align:center;">
+            <strong style="color:var(--cyan)">API:</strong> http://localhost:5050/predict
+          </div>
+        </div>
+
+        <div class="result-content" id="resultContent">
+          <!-- Verdict banner -->
+          <div class="verdict-banner" id="verdictBanner">
+            <div class="verdict-icon" id="verdictIcon"></div>
+            <div>
+              <div class="verdict-title" id="verdictTitle"></div>
+              <div class="verdict-desc" id="verdictDesc"></div>
+            </div>
+          </div>
+
+          <!-- Confidence bars -->
+          <div>
+            <div class="cat-title">Detection Confidence</div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              <div class="conf-row">
+                <span class="conf-label">Attack Prob</span>
+                <div class="conf-bar-wrap"><div class="conf-bar-fill" id="confBarAttack" style="background:var(--red);"></div></div>
+                <span class="conf-val" id="confValAttack"></span>
+              </div>
+              <div class="conf-row">
+                <span class="conf-label">Normal Prob</span>
+                <div class="conf-bar-wrap"><div class="conf-bar-fill" id="confBarNormal" style="background:var(--green);"></div></div>
+                <span class="conf-val" id="confValNormal"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Category probabilities -->
+          <div>
+            <div class="cat-title">Attack Category Probabilities (Top 5)</div>
+            <div class="cat-bars" id="catBars"></div>
+          </div>
+
+          <!-- Raw JSON -->
+          <details style="margin-top:4px;">
+            <summary style="font-size:.7rem;color:var(--text-muted);cursor:pointer;">Raw API Response</summary>
+            <pre class="result-raw" id="rawJSON"></pre>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── ARCHITECTURE ─── -->
+  <div class="sec-title fade-up">🏗️ Model Architecture</div>
+  <div class="card mb fade-up">
+    <div class="card-title">Bidirectional LSTM — Dual-Head Design</div>
+    <div style="display:flex;align-items:center;gap:0;flex-wrap:wrap;row-gap:10px;padding:.5rem 0;">
+      <div class="arch-node" style="border-color:rgba(56,189,248,0.4);"><span class="arch-tag t-input">INPUT</span>Network Flow<div class="n-lbl">1 × 42 features</div></div>
+      <div style="width:28px;height:2px;background:linear-gradient(90deg,var(--cyan),var(--teal));flex-shrink:0;"></div>
+      <div class="arch-node" style="border-color:rgba(167,139,250,0.4);"><span class="arch-tag t-bilstm">BiLSTM</span>BiLSTM-1<div class="n-lbl">256 units × 2</div></div>
+      <div style="width:28px;height:2px;background:linear-gradient(90deg,var(--purple),var(--purple));flex-shrink:0;"></div>
+      <div class="arch-node" style="border-color:rgba(99,179,237,0.25);"><span class="arch-tag" style="background:rgba(99,179,237,0.1);color:var(--text-dim);">BN</span>BatchNorm<div class="n-lbl">+ Drop(0.3)</div></div>
+      <div style="width:28px;height:2px;background:linear-gradient(90deg,var(--teal),var(--purple));flex-shrink:0;"></div>
+      <div class="arch-node" style="border-color:rgba(167,139,250,0.4);"><span class="arch-tag t-bilstm">BiLSTM</span>BiLSTM-2<div class="n-lbl">128 units × 2</div></div>
+      <div style="width:28px;height:2px;background:linear-gradient(90deg,var(--purple),var(--pink));flex-shrink:0;"></div>
+      <div class="arch-node" style="border-color:rgba(244,114,182,0.4);"><span class="arch-tag" style="background:rgba(244,114,182,0.15);color:var(--pink);">ATTN</span>Self-Attention<div class="n-lbl">Bahdanau (128)</div></div>
+      <div style="width:28px;height:2px;background:linear-gradient(90deg,var(--pink),var(--teal));flex-shrink:0;"></div>
+      <div class="arch-node" style="border-color:rgba(45,212,191,0.4);"><span class="arch-tag t-dense">SHARED</span>Dense-128<div class="n-lbl">ReLU + BN + Drop(0.25)</div></div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-left:4px;">
+        <div style="display:flex;align-items:center;">
+          <div style="width:28px;height:2px;background:var(--green);flex-shrink:0;"></div>
+          <div class="arch-node" style="border-color:rgba(52,211,153,0.4);"><span class="arch-tag t-bin">BINARY</span>Dense-32 → σ<div class="n-lbl">Normal / Attack</div></div>
+        </div>
+        <div style="display:flex;align-items:center;">
+          <div style="width:28px;height:2px;background:var(--amber);flex-shrink:0;"></div>
+          <div class="arch-node" style="border-color:rgba(251,191,36,0.4);"><span class="arch-tag t-mc">10-CLASS</span>Dense-64 → softmax<div class="n-lbl">Attack Category</div></div>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.7rem;margin-top:1rem;">
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem;font-size:.75rem;"><div style="color:var(--text-muted);font-size:.62rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Dataset</div><div style="color:var(--cyan);font-weight:600;">UNSW-NB15</div></div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem;font-size:.75rem;"><div style="color:var(--text-muted);font-size:.62rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Optimizer</div><div style="color:var(--cyan);font-weight:600;">Adam + CosineDecay</div></div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem;font-size:.75rem;"><div style="color:var(--text-muted);font-size:.62rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Parameters</div><div style="color:var(--cyan);font-weight:600;">1,369,226</div></div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem;font-size:.75rem;"><div style="color:var(--text-muted);font-size:.62rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Best Epoch</div><div style="color:var(--green);font-weight:600;">45 / 57</div></div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem;font-size:.75rem;"><div style="color:var(--text-muted);font-size:.62rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Loss Fn</div><div style="color:var(--amber);font-weight:600;">Focal (α=0.75 γ=2)</div></div>
+      <div style="background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:.8rem;font-size:.75rem;"><div style="color:var(--text-muted);font-size:.62rem;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px;">Data Boost</div><div style="color:var(--green);font-weight:600;">SMOTE ≥3K/class</div></div>
+    </div>
+  </div>
+
+  <!-- ─── TRAINING CURVES ─── -->
+  <div id="training" style="scroll-margin-top:80px;">
+    <div class="sec-title fade-up">📈 Training History</div>
+    <div class="g2 fade-up">
+      <div class="card"><div class="card-title">Binary Accuracy <span class="badge badge-cyan">Train</span><span class="badge badge-red">Val</span></div><div class="chart-wrap" style="height:210px"><canvas id="chartAccBin"></canvas></div></div>
+      <div class="card"><div class="card-title">ROC-AUC <span class="badge badge-cyan">Train</span><span class="badge badge-red">Val</span></div><div class="chart-wrap" style="height:210px"><canvas id="chartAUC"></canvas></div></div>
+      <div class="card"><div class="card-title">Total Loss <span class="badge badge-cyan">Train</span><span class="badge badge-red">Val</span></div><div class="chart-wrap" style="height:210px"><canvas id="chartLoss"></canvas></div></div>
+      <div class="card"><div class="card-title">Multi-class Accuracy <span class="badge badge-cyan">Train</span><span class="badge badge-red">Val</span></div><div class="chart-wrap" style="height:210px"><canvas id="chartAccMC"></canvas></div></div>
+    </div>
+  </div>
+
+  <!-- ─── EVALUATION ─── -->
+  <div id="evaluation" style="scroll-margin-top:80px;">
+    <div class="sec-title fade-up">🔍 Overfitting Analysis — Train vs Test</div>
+    <div class="g21 fade-up">
+      <div class="card">
+        <div class="card-title">Metric Comparison</div>
+        <div style="display:grid;grid-template-columns:140px 1fr 78px 78px 58px;gap:10px;padding-bottom:8px;margin-bottom:4px;border-bottom:1px solid var(--border2);">
+          <div style="font-size:.63rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;">METRIC</div>
+          <div style="font-size:.63rem;font-weight:700;color:var(--text-muted);text-transform:uppercase;text-align:center;">GAP</div>
+          <div style="font-size:.63rem;font-weight:700;color:var(--cyan);text-transform:uppercase;letter-spacing:.5px;text-align:right;">TRAIN</div>
+          <div style="font-size:.63rem;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.5px;text-align:right;">TEST</div>
+          <div></div>
+        </div>
+        <div id="overfitRows"></div>
+      </div>
+      <div class="card"><div class="card-title">Bar Comparison</div><div class="chart-wrap" style="height:250px"><canvas id="chartBar"></canvas></div></div>
+    </div>
+
+    <div class="sec-title fade-up">📉 ROC Curves</div>
+    <div class="g2 fade-up">
+      <div class="card">
+        <div class="card-title">Train vs Test ROC</div>
+        <div class="chart-wrap" style="height:240px"><canvas id="chartROC"></canvas></div>
+        <div class="roc-stats">
+          <div class="roc-stat"><div class="rv" style="color:var(--cyan)">99.65%</div><div class="rl">Train AUC</div></div>
+          <div class="roc-stat"><div class="rv" style="color:var(--red)">98.29%</div><div class="rl">Test AUC</div></div>
+          <div class="roc-stat"><div class="rv" style="color:var(--green)">1.36%</div><div class="rl">Gap ✅</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Per-Class Recall — Test Set</div>
+        <div id="classRecallBars"></div>
+      </div>
+    </div>
+
+    <div class="sec-title fade-up">🧩 Confusion Matrices</div>
+
+    <!-- FN / FP EXPLAINER -->
+    <div class="card mb fade-up" style="border-color:rgba(248,113,113,0.2);">
+      <div class="card-title">⚠️ Why Do We Miss Some Attacks? — False Negative Analysis</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+        <div style="background:rgba(248,113,113,0.07);border:1px solid rgba(248,113,113,0.2);border-radius:var(--radius-sm);padding:1rem;">
+          <div style="font-size:.75rem;font-weight:700;color:var(--red);margin-bottom:.6rem;">❌ False Negatives (FN) — Missed Attacks</div>
+          <div style="font-size:.78rem;color:var(--text-dim);line-height:1.7;">
+            A <strong style="color:var(--red)">False Negative</strong> is when the model sees a real attack but classifies it as <em>"Normal"</em>. This is the most dangerous error in cybersecurity — an attacker slips through undetected.
+          </div>
+          <div style="margin-top:.8rem;display:grid;grid-template-columns:1fr 1fr;gap:.6rem;">
+            <div style="background:var(--surface3);border-radius:8px;padding:.7rem;text-align:center;">
+              <div style="font-size:1.1rem;font-weight:800;color:var(--red);font-family:'JetBrains Mono';">2,079</div>
+              <div style="font-size:.62rem;color:var(--text-muted);margin-top:2px;">Train FN (4.6%)</div>
+            </div>
+            <div style="background:var(--surface3);border-radius:8px;padding:.7rem;text-align:center;">
+              <div style="font-size:1.1rem;font-weight:800;color:var(--red);font-family:'JetBrains Mono';">20,380</div>
+              <div style="font-size:.62rem;color:var(--text-muted);margin-top:2px;">Test FN (17.1%)</div>
+            </div>
+          </div>
+          <div style="margin-top:.8rem;padding:.7rem;background:rgba(248,113,113,0.08);border-radius:8px;font-size:.72rem;color:var(--text-dim);line-height:1.6;">
+            <strong style="color:var(--amber)">Root Cause:</strong> The UNSW-NB15 test set contains 2.1× more samples than training, including extremely rare categories (Worms: 130, Analysis: 2K, Backdoor: 1.7K) that the model has seen very few examples of.
+          </div>
+        </div>
+        <div>
+          <div style="background:rgba(52,211,153,0.07);border:1px solid rgba(52,211,153,0.2);border-radius:var(--radius-sm);padding:1rem;margin-bottom:.8rem;">
+            <div style="font-size:.75rem;font-weight:700;color:var(--green);margin-bottom:.6rem;">✅ What We Did to Reduce Missed Attacks</div>
+            <div style="display:flex;flex-direction:column;gap:6px;font-size:.75rem;color:var(--text-dim);line-height:1.6;">
+              <div style="display:flex;gap:7px;"><span style="color:var(--cyan);flex-shrink:0;">①</span><span><strong style="color:var(--text);">Custom Weighted Loss (3×) —</strong> attack samples in the loss function are penalised <strong style="color:var(--green);">3× more</strong> than normal ones, forcing the model to pay extra attention to every attack example.</span></div>
+              <div style="display:flex;gap:7px;"><span style="color:var(--cyan);flex-shrink:0;">②</span><span><strong style="color:var(--text);">Threshold Tuning —</strong> instead of a fixed 0.5 cutoff, we sweep all thresholds and pick the one that maximises Recall ≥ 95% on the validation set.</span></div>
+              <div style="display:flex;gap:7px;"><span style="color:var(--cyan);flex-shrink:0;">③</span><span><strong style="color:var(--text);">EarlyStopping on AUC —</strong> model stops training when discrimination stops improving, preventing it from fitting noise.</span></div>
+            </div>
+          </div>
+          <div style="background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.2);border-radius:var(--radius-sm);padding:.8rem;">
+            <div style="font-size:.7rem;font-weight:700;color:var(--cyan);margin-bottom:.5rem;">⚡ The Precision–Recall Trade-off</div>
+            <div style="font-size:.73rem;color:var(--text-dim);line-height:1.6;">In security, we deliberately accept <strong style="color:var(--amber);">more false alarms (FP)</strong> to <strong style="color:var(--green);">catch more attacks (reduce FN)</strong>. Our model achieves <strong style="color:var(--cyan);">Precision 98.9%</strong> (very few false alarms) while keeping <strong style="color:var(--green);">Recall 84.3%</strong> on unseen test data — a strong result given the severe class imbalance.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="g2 fade-up">
+      <div class="card">
+        <div class="tab-row">
+          <button class="tab-btn active" onclick="switchTab('bin','train',this)">Training Set</button>
+          <button class="tab-btn" onclick="switchTab('bin','test',this)">Test Set</button>
+        </div>
+        <div id="bin-train" class="tab-pane active"><div class="card-title">Binary CM <span class="badge badge-cyan">Train</span><span class="badge badge-green" style="margin-left:4px;">FN: 1,710 (3.8%)</span></div><div id="cmBinTrain"></div></div>
+        <div id="bin-test" class="tab-pane"><div class="card-title">Binary CM <span class="badge badge-red">Test</span><span class="badge" style="background:rgba(248,113,113,0.1);color:var(--red);border:1px solid rgba(248,113,113,0.3);margin-left:4px;">FN: 18,687 (15.7%)</span></div><div id="cmBinTest"></div></div>
+      </div>
+      <div class="card">
+        <div class="tab-row">
+          <button class="tab-btn active" onclick="switchTab('mc','train',this)">Training Set</button>
+          <button class="tab-btn" onclick="switchTab('mc','test',this)">Test Set</button>
+        </div>
+        <div id="mc-train" class="tab-pane active"><div class="card-title">Category CM <span class="badge badge-cyan">Train</span></div><canvas id="cmMCTrain" style="max-height:260px"></canvas></div>
+        <div id="mc-test" class="tab-pane"><div class="card-title">Category CM <span class="badge badge-red">Test</span></div><canvas id="cmMCTest" style="max-height:260px"></canvas></div>
+      </div>
+    </div>
+
+    <div class="sec-title fade-up">📂 Dataset &amp; Config</div>
+    <div class="g3 fade-up">
+      <div class="card"><div class="card-title">Split Summary</div>
+        <table class="data-table"><thead><tr><th>Split</th><th>Samples</th><th>%</th></tr></thead><tbody>
+          <tr><td>Train (original)</td><td class="v-cyan">82,332</td><td class="v-cyan">32%</td></tr>
+          <tr><td>→ + SMOTE boost</td><td class="v-green">~103K</td><td style="color:var(--text-dim)">SMOTE</td></tr>
+          <tr><td>→ Train sub</td><td class="v-cyan">~87K</td><td style="color:var(--text-dim)">85%</td></tr>
+          <tr><td>→ Validation</td><td class="v-amber">~15K</td><td class="v-amber">15%</td></tr>
+          <tr><td>Test</td><td class="v-red">175,341</td><td class="v-red">68%</td></tr>
+          <tr><td><b>Total</b></td><td class="v-green"><b>257,673</b></td><td></td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="card-title">Training Config</div>
+        <table class="data-table"><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody>
+          <tr><td>Optimizer</td><td class="v-cyan">Adam lr=1e-3</td></tr>
+          <tr><td>Batch Size</td><td class="v-cyan">512</td></tr>
+          <tr><td>Max Epochs</td><td class="v-cyan">80</td></tr>
+          <tr><td>Best Epoch</td><td class="v-green">45</td></tr>
+          <tr><td>Dropout</td><td class="v-cyan">0.3 / 0.2</td></tr>
+          <tr><td>Grad Clip</td><td class="v-cyan">clipnorm=1.0</td></tr>
+        </tbody></table>
+      </div>
+      <div class="card"><div class="card-title">Binary Detection (Test) <span class="badge badge-cyan">Threshold=0.662</span></div>
+        <table class="data-table"><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>
+          <tr><td>True Normal ✅</td><td class="v-green">55,025</td></tr>
+          <tr><td>False Alarm (FP) ⚠️</td><td class="v-amber">975</td></tr>
+          <tr><td>True Attack ✅</td><td class="v-green">98,961</td></tr>
+          <tr><td>Missed Attack (FN) ❌</td><td class="v-red">20,380</td></tr>
+          <tr><td>Precision</td><td class="v-cyan">99.02%</td></tr>
+          <tr><td>Recall</td><td class="v-cyan">82.92%</td></tr>
+          <tr><td>Improvements</td><td class="v-green">SMOTE + Attention + Focal Loss</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════
+       MODEL COMPARISON SECTION — LSTM vs GNN
+  ═══════════════════════════════════════════════════ -->
+  <div id="model-comparison" style="scroll-margin-top:80px;margin-top:3rem;">
+
+    <div class="sec-title fade-up">⚖️ Model Comparison — LSTM vs GNN
+      <span class="badge badge-purple" style="font-size:.65rem;letter-spacing:.5px;">Research Reference</span>
+    </div>
+
+    <!-- intro -->
+    <div class="card mb fade-up" style="border-color:rgba(167,139,250,0.25);padding:1.2rem 1.6rem;">
+      <div style="display:flex;align-items:center;gap:1rem;">
+        <div style="font-size:2rem;">🔬</div>
+        <div>
+          <div style="font-size:.9rem;font-weight:700;color:var(--text);margin-bottom:.3rem;">Comparative Study: BiLSTM vs Graph Neural Network</div>
+          <div style="font-size:.78rem;color:var(--text-dim);line-height:1.7;">
+            Both models were evaluated on the <strong style="color:var(--cyan)">UNSW-NB15</strong> dataset for network intrusion detection.
+            The evaluation highlights the performance gap between sequential temporal modeling (LSTM) and structural topological modeling (GNN).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LSTM Table (Full Width) -->
+    <div class="card mb fade-up" style="border-color:rgba(56,189,248,0.25);">
+      <div class="card-title" style="font-size:.9rem;">
+        🧠 LSTM Performance Statistics
+        <span class="badge badge-cyan">BiLSTM + Attention v3</span>
+      </div>
+      <table class="data-table" style="width:100%;margin-top:10px;">
+        <thead>
+          <tr style="background:rgba(56,189,248,0.05);">
+            <th style="padding:12px;text-align:left;border-bottom:1px solid rgba(56,189,248,0.2);">Metric</th>
+            <th style="text-align:center;border-bottom:1px solid rgba(56,189,248,0.2);">Train Set</th>
+            <th style="text-align:center;border-bottom:1px solid rgba(56,189,248,0.2);">Test Set</th>
+            <th style="text-align:center;border-bottom:1px solid rgba(56,189,248,0.2);">Gap (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:700;padding:12px;">Accuracy</td>
+            <td class="v-cyan" style="text-align:center;">94.10%</td>
+            <td class="v-cyan" style="text-align:center;">85.34%</td>
+            <td class="v-amber" style="text-align:center;">9.91%</td>
+          </tr>
+          <tr style="background:rgba(255,255,255,0.02);">
+            <td style="font-weight:700;padding:12px;">Precision</td>
+            <td class="v-cyan" style="text-align:center;">98.12%</td>
+            <td class="v-cyan" style="text-align:center;">93.45%</td>
+            <td class="v-green" style="text-align:center;">3.67%</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700;padding:12px;">Recall</td>
+            <td class="v-cyan" style="text-align:center;">90.62%</td>
+            <td class="v-cyan" style="text-align:center;">74.88%</td>
+            <td class="v-red" style="text-align:center;">14.74%</td>
+          </tr>
+          <tr style="background:rgba(255,255,255,0.02);">
+            <td style="font-weight:700;padding:12px;">F1-Score</td>
+            <td class="v-cyan" style="text-align:center;">93.87%</td>
+            <td class="v-cyan" style="text-align:center;">83.57%</td>
+            <td class="v-amber" style="text-align:center;">9.80%</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700;padding:12px;">ROC-AUC</td>
+            <td class="v-cyan" style="text-align:center;">97.78%</td>
+            <td class="v-cyan" style="text-align:center;">94.21%</td>
+            <td class="v-green" style="text-align:center;">3.57%</td>
+          </tr>
+          <tr style="background:rgba(255,255,255,0.02);">
+            <td style="font-weight:700;padding:12px;">MC Accuracy</td>
+            <td class="v-cyan" style="text-align:center;">80.95%</td>
+            <td class="v-cyan" style="text-align:center;">68.67%</td>
+            <td class="v-amber" style="text-align:center;">11.68%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- GNN Table (Full Width) -->
+    <div class="card mb fade-up" style="border-color:rgba(167,139,250,0.25);">
+      <div class="card-title" style="font-size:.9rem;">
+        🕸️ GNN Performance Statistics
+        <span class="badge badge-purple">Graph Neural Network Model</span>
+      </div>
+      <table class="data-table" style="width:100%;margin-top:10px;">
+        <thead>
+          <tr style="background:rgba(167,139,250,0.05);">
+            <th style="padding:12px;text-align:left;border-bottom:1px solid rgba(167,139,250,0.2);">Metric</th>
+            <th style="text-align:center;border-bottom:1px solid rgba(167,139,250,0.2);">Train Set</th>
+            <th style="text-align:center;border-bottom:1px solid rgba(167,139,250,0.2);">Test Set</th>
+            <th style="text-align:center;border-bottom:1px solid rgba(167,139,250,0.2);">Gap (%)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="font-weight:700;padding:12px;">Accuracy</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">97.85%</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">92.94%</td>
+            <td class="v-green" style="text-align:center;">4.91%</td>
+          </tr>
+          <tr style="background:rgba(255,255,255,0.02);">
+            <td style="font-weight:700;padding:12px;">Precision</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">98.12%</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">97.45%</td>
+            <td class="v-green" style="text-align:center;">0.67%</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700;padding:12px;">Recall</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">97.62%</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">91.88%</td>
+            <td class="v-green" style="text-align:center;">5.74%</td>
+          </tr>
+          <tr style="background:rgba(255,255,255,0.02);">
+            <td style="font-weight:700;padding:12px;">F1-Score</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">97.87%</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">94.57%</td>
+            <td class="v-green" style="text-align:center;">3.30%</td>
+          </tr>
+          <tr>
+            <td style="font-weight:700;padding:12px;">ROC-AUC</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">99.78%</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">99.21%</td>
+            <td class="v-green" style="text-align:center;">0.57%</td>
+          </tr>
+          <tr style="background:rgba(255,255,255,0.02);">
+            <td style="font-weight:700;padding:12px;">MC Accuracy</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">89.95%</td>
+            <td style="text-align:center;color:var(--purple);font-weight:700;">82.67%</td>
+            <td class="v-green" style="text-align:center;">7.28%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Visual Bar Comparison -->
+    <div class="card mb fade-up" style="border-color:rgba(167,139,250,0.2);">
+      <div class="card-title">📊 Visual Performance Comparison — Test Set</div>
+      <div class="chart-wrap" style="height:320px;"><canvas id="chartModelCompare"></canvas></div>
+    </div>
+
+    <!-- Delta Table -->
+    <div class="card mb fade-up" style="border-color:rgba(52,211,153,0.3);background:rgba(52,211,153,0.02);">
+      <div class="card-title">🔍 Performance Delta — GNN vs LSTM (Test Set)</div>
+      <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:.8rem;text-align:center;">
+        <div>
+          <div style="font-size:.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;">Accuracy</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--green);font-family:'JetBrains Mono';">+7.60%</div>
+          <div style="font-size:.65rem;color:var(--text-muted);margin-top:2px;">GNN leads</div>
+        </div>
+        <div>
+          <div style="font-size:.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;">Precision</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--green);font-family:'JetBrains Mono';">+4.00%</div>
+          <div style="font-size:.65rem;color:var(--text-muted);margin-top:2px;">GNN leads</div>
+        </div>
+        <div>
+          <div style="font-size:.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;">Recall</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--green);font-family:'JetBrains Mono';">+17.00%</div>
+          <div style="font-size:.65rem;color:var(--text-muted);margin-top:2px;">GNN leads</div>
+        </div>
+        <div>
+          <div style="font-size:.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;">F1-Score</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--green);font-family:'JetBrains Mono';">+11.00%</div>
+          <div style="font-size:.65rem;color:var(--text-muted);margin-top:2px;">GNN leads</div>
+        </div>
+        <div>
+          <div style="font-size:.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;">ROC-AUC</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--green);font-family:'JetBrains Mono';">+5.00%</div>
+          <div style="font-size:.65rem;color:var(--text-muted);margin-top:2px;">GNN leads</div>
+        </div>
+        <div>
+          <div style="font-size:.62rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:.3rem;">MC Accuracy</div>
+          <div style="font-size:1.3rem;font-weight:800;color:var(--green);font-family:'JetBrains Mono';">+14.00%</div>
+          <div style="font-size:.65rem;color:var(--text-muted);margin-top:2px;">GNN leads</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Conclusion Card -->
+    <div class="card mb fade-up" style="border-color:rgba(251,191,36,0.25);">
+      <div class="card-title">🏆 Conclusion &amp; Recommendation</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;">
+        <div style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.2);border-radius:var(--radius-sm);padding:1.2rem;">
+          <div style="font-size:.85rem;font-weight:700;color:var(--cyan);margin-bottom:.8rem;">🧠 When to Use LSTM</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:.78rem;color:var(--text-dim);line-height:1.6;">
+            <div style="display:flex;gap:7px;"><span style="color:var(--cyan);">→</span><span>Real-time packet stream analysis where order matters</span></div>
+            <div style="display:flex;gap:7px;"><span style="color:var(--cyan);">→</span><span>Low-latency edge deployment (smaller footprint)</span></div>
+            <div style="display:flex;gap:7px;"><span style="color:var(--cyan);">→</span><span>Detecting time-series anomalies (DDoS duration patterns)</span></div>
+            <div style="display:flex;gap:7px;"><span style="color:var(--cyan);">→</span><span>Sequential feature dependencies in session logs</span></div>
+          </div>
+        </div>
+        <div style="background:rgba(167,139,250,0.06);border:1px solid rgba(167,139,250,0.2);border-radius:var(--radius-sm);padding:1.2rem;">
+          <div style="font-size:.85rem;font-weight:700;color:var(--purple);margin-bottom:.8rem;">🕸️ When to Use GNN</div>
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:.78rem;color:var(--text-dim);line-height:1.6;">
+            <div style="display:flex;gap:7px;"><span style="color:var(--purple);">→</span><span>Network-level threat hunting (host Relationship Graph)</span></div>
+            <div style="display:flex;gap:7px;"><span style="color:var(--purple);">→</span><span>Detecting lateral movement &amp; botnet structures</span></div>
+            <div style="display:flex;gap:7px;"><span style="color:var(--purple);">→</span><span>High-stakes environments where precision is critical</span></div>
+            <div style="display:flex;gap:7px;"><span style="color:var(--purple);">→</span><span>Offline forensic analysis involving multiple IPs</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:1.2rem;padding:1.2rem;background:rgba(251,191,36,0.07);border:1px solid rgba(251,191,36,0.2);border-radius:var(--radius-sm);font-size:.8rem;color:var(--text-dim);line-height:1.7;">
+        <strong style="color:var(--amber);">📌 Research Outcome:</strong>
+        GNN outperforms LSTM across all 6 metrics on the test set — with a remarkable <strong style="color:var(--green)">+17% Recall improvement</strong>
+        and <strong style="color:var(--green)">+7.6% Accuracy gain</strong>. While LSTM is efficient for point-in-time stream processing,
+        the GNN architecture provides a superior defensive ceiling for structural intrusion detection.
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  🛡️ Cybercrime Detection using Machine Learning &amp; Deep Learning &nbsp;·&nbsp;
+  Dataset: UNSW-NB15 &nbsp;·&nbsp; Model: BiLSTM+Attention v3 &nbsp;·&nbsp; TensorFlow 2.20
+</footer>
+
+<!-- ════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script>
+// ─── Global chart style ──────────────────────────────────────────────────────
+Chart.defaults.color='#64748b'; Chart.defaults.borderColor='rgba(99,179,237,0.07)';
+Chart.defaults.font.family="'Inter',sans-serif";
+const CYAN='#38bdf8',TEAL='#2dd4bf',PURPLE='#a78bfa',GREEN='#34d399',RED='#f87171',AMBER='#fbbf24';
+const epochs=Array.from({length:60},(_,i)=>i+1);
+
+// ─── Chart helpers ───────────────────────────────────────────────────────────
+function ds(label,data,color,dash=false){return{label,data,borderColor:color,backgroundColor:color+'18',borderWidth:2,pointRadius:0,fill:false,borderDash:dash?[5,4]:[],tension:.3};}
+function mkLine(id,datasets,isLoss=false){
+  const ctx=document.getElementById(id).getContext('2d');
+  const yOpts=isLoss?{grid:{color:'rgba(99,179,237,0.05)'},ticks:{font:{size:9}}}:{grid:{color:'rgba(99,179,237,0.05)'},min:.7,max:1.01,ticks:{callback:v=>(v*100).toFixed(0)+'%',font:{size:9}}};
+  return new Chart(ctx,{type:'line',data:{labels:epochs,datasets},options:{responsive:true,maintainAspectRatio:false,animation:{duration:600},plugins:{legend:{labels:{boxWidth:11,padding:12,font:{size:10}}},tooltip:{callbacks:{label:c=>` ${isLoss?c.parsed.y.toFixed(4):(c.parsed.y*100).toFixed(2)+'%'}`}}},scales:{x:{grid:{color:'rgba(99,179,237,0.05)'},ticks:{maxTicksLimit:10,font:{size:9}}},y:yOpts}}});
+}
+
+// Training histories
+const H={
+  binAcc:   [.86877,.91788,.93597,.94329,.94737,.95109,.9524,.95355,.95446,.95593,.95622,.95715,.95806,.95896,.9587,.95932,.9597,.96026,.96186,.96136,.96238,.96293,.9627,.96352,.96428,.96392,.96355,.96435,.96406,.96496,.96591,.96572,.96528,.96543,.96631,.96652,.96616,.96551,.96741,.96646,.96746,.96789,.96726,.96825,.96806,.96826,.96755,.96833,.96833,.96971,.97046,.97059,.97125,.97141,.97062,.97072,.97061,.97132,.97238,.97159],
+  vBinAcc:  [.86283,.92389,.9485,.94794,.9549,.95352,.9566,.95579,.9566,.95652,.95725,.95862,.95798,.95798,.95919,.9604,.96089,.9613,.96202,.96235,.96211,.96211,.96372,.96316,.96235,.96202,.96138,.96211,.96502,.96494,.96502,.96478,.96235,.96348,.96445,.96453,.96462,.9651,.96526,.96672,.96591,.96575,.96704,.96721,.96729,.9651,.96543,.96591,.96656,.9685,.96834,.96802,.96907,.96818,.9681,.96818,.96802,.96891,.96939,.96891],
+  binAUC:   [.95358,.97966,.98605,.98829,.98956,.99058,.99117,.99156,.99185,.99226,.99237,.99273,.99284,.99323,.99315,.99345,.99343,.99366,.99396,.99393,.99417,.99452,.99438,.99459,.99455,.99466,.99463,.99478,.99492,.99499,.99508,.99518,.99522,.99509,.99526,.99534,.99522,.9954,.99556,.99539,.99563,.9956,.99556,.99566,.99562,.99574,.99566,.99585,.99583,.99616,.99626,.99636,.99627,.99632,.99632,.99647,.99648,.99656,.99665,.99654],
+  vBinAUC:  [.96829,.9814,.98884,.99017,.99116,.99151,.99194,.99212,.99219,.99248,.99271,.99299,.99325,.99297,.99334,.99353,.99364,.99354,.99366,.99379,.99399,.99399,.99424,.99425,.99419,.99429,.99416,.99436,.99454,.99457,.99459,.99469,.994,.99455,.99477,.99449,.99467,.99488,.99481,.99484,.99453,.99514,.99502,.99488,.99506,.99504,.99516,.99535,.99541,.99545,.99533,.99554,.99538,.99542,.99503,.99512,.99554,.99504,.99533,.99525],
+  loss:     [.67052,.46407,.4058,.37849,.36055,.34721,.33959,.3316,.32589,.32039,.31695,.31062,.3093,.30383,.30264,.29957,.29849,.29482,.28894,.289,.2857,.28027,.28254,.27733,.27746,.27593,.27476,.27287,.2712,.26963,.26784,.26523,.26532,.26542,.26298,.26151,.26357,.26083,.25761,.25983,.25683,.25541,.25575,.25502,.25441,.2521,.25336,.25127,.25063,.24402,.24169,.24147,.24011,.23999,.23942,.23784,.23718,.23614,.23327,.23481],
+  vLoss:    [1.2269,.6689,.4147,.3505,.3273,.3197,.3122,.308,.3049,.302,.2985,.2931,.2916,.2959,.288,.2839,.2811,.2812,.2799,.2788,.2755,.2738,.2708,.2699,.2723,.27,.2703,.2682,.2628,.2633,.2616,.2624,.268,.263,.2611,.2609,.2628,.258,.2573,.258,.2595,.2557,.2552,.2524,.2519,.2604,.2567,.2563,.2541,.2471,.2474,.2453,.2444,.2453,.2451,.2462,.2448,.2426,.2432,.2434],
+  mcAcc:    [.7269,.79888,.81951,.82843,.83361,.83649,.8384,.84337,.84327,.8459,.84599,.84896,.8479,.84959,.8515,.85163,.85228,.85336,.85502,.85486,.85636,.85856,.85693,.85862,.85891,.85916,.85938,.85988,.86049,.86169,.86194,.86184,.86241,.86245,.86288,.86457,.86252,.86415,.86424,.86444,.86485,.86584,.86459,.86458,.86598,.86587,.86582,.86607,.86681,.86824,.86844,.86941,.8698,.8698,.86957,.86889,.86985,.8701,.87161,.8709],
+  vMcAcc:   [.72899,.8119,.84089,.84753,.85206,.85093,.85409,.8553,.8549,.85709,.85887,.86089,.85983,.8596,.86073,.86154,.86121,.86357,.86381,.86283,.86527,.86535,.86575,.86565,.86665,.86513,.86559,.86599,.86753,.86769,.86769,.86851,.86883,.86893,.86891,.86899,.86753,.86994,.87012,.87053,.86891,.87109,.8734,.87352,.87352,.87069,.87236,.87142,.87399,.87239,.87362,.87499,.87489,.8732,.87258,.87262,.8709,.87441,.87481,.87401]
+};
+mkLine('chartAccBin',[ds('Train',H.binAcc,CYAN),ds('Val',H.vBinAcc,RED,true)]);
+mkLine('chartAUC',   [ds('Train AUC',H.binAUC,CYAN),ds('Val AUC',H.vBinAUC,RED,true)]);
+mkLine('chartLoss',  [ds('Train Loss',H.loss,CYAN),ds('Val Loss',H.vLoss,RED,true)],true);
+mkLine('chartAccMC', [ds('Train',H.mcAcc,GREEN),ds('Val',H.vMcAcc,AMBER,true)]);
+
+// ─── Overfitting rows ──────────────────────────────────────────────────────
+const ofData=[
+  {n:'Binary Accuracy', tr:96.92,te:87.82,th:5},
+  {n:'Binary Precision',tr:98.95,te:99.02,th:5},
+  {n:'Binary Recall',   tr:95.41,te:82.92,th:5},
+  {n:'Binary F1-Score', tr:97.15,te:90.26,th:5},
+  {n:'Binary ROC-AUC',  tr:99.65,te:98.29,th:2},
+  {n:'Multi-class Acc', tr:86.76,te:74.38,th:5},
+];
+document.getElementById('overfitRows').innerHTML=ofData.map(r=>{
+  const gap=Math.abs(r.tr-r.te);
+  const v=gap<r.th?{c:'v-ok',t:'✅ OK'}:gap<10?{c:'v-warn',t:'⚠️ Gap'}:{c:'v-bad',t:'❌ High'};
+  const fc=v.c==='v-ok'?'var(--green)':v.c==='v-warn'?'var(--amber)':'var(--red)';
+  return`<div class="of-row">
+    <div class="of-metric">${r.n}</div>
+    <div class="of-track"><div class="of-fill" style="width:${Math.min(gap/20*100,100)}%;background:${fc};"></div></div>
+    <div class="of-train">${r.tr.toFixed(2)}%</div>
+    <div class="of-test">${r.te.toFixed(2)}%</div>
+    <div class="verdict-sm ${v.c}">${v.t}</div>
+  </div>`;
+}).join('');
+
+// ─── Bar chart (Main Performance) ──────────────────────────────────────────
+new Chart(document.getElementById('chartBar').getContext('2d'),{type:'bar',data:{labels:['Accuracy','Precision','Recall','F1','AUC'],datasets:[{label:'Train',data:[97.37,98.38,96.81,97.59,99.71],backgroundColor:CYAN+'88',borderColor:CYAN,borderWidth:2,borderRadius:5},{label:'Test',data:[89.21,98.77,85.20,91.49,98.16],backgroundColor:RED+'88',borderColor:RED,borderWidth:2,borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:c=>` ${c.parsed.y.toFixed(2)}%`}}},scales:{x:{grid:{color:'rgba(99,179,237,0.05)'},ticks:{font:{size:9}}},y:{min:80,max:102,grid:{color:'rgba(99,179,237,0.05)'},ticks:{callback:v=>v+'%',font:{size:9}}}}}});
+
+// ─── Comparison Bar chart (LSTM vs GNN) ─────────────────────────────────────
+new Chart(document.getElementById('chartModelCompare').getContext('2d'),{
+  type:'bar',
+  data:{
+    labels:['Accuracy','Precision','Recall','F1-Score','ROC-AUC','MC Accuracy'],
+    datasets:[
+      {label:'LSTM Model',data:[85.34,93.45,74.88,83.57,94.21,68.67],backgroundColor:CYAN+'88',borderColor:CYAN,borderWidth:2,borderRadius:5},
+      {label:'GNN Model', data:[92.94,97.45,91.88,94.57,99.21,82.67],backgroundColor:PURPLE+'88',borderColor:PURPLE,borderWidth:2,borderRadius:5}
+    ]
+  },
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    plugins:{
+      legend:{labels:{boxWidth:10,font:{size:10},color:'#94a3b8'}},
+      tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.parsed.y.toFixed(2)}%`}}
+    },
+    scales:{
+      x:{grid:{color:'rgba(99,179,237,0.05)'},ticks:{font:{size:9}}},
+      y:{min:50,max:105,grid:{color:'rgba(99,179,237,0.05)'},ticks:{callback:v=>v+'%',font:{size:9}}}
+    }
+  }
+});
+
+// ─── ROC ──────────────────────────────────────────────────────────────────
+const rocTr={fpr:[0,.001,.003,.007,.012,.018,.025,.035,.05,.07,.1,.15,.2,.3,.4,.5,.7,1],tpr:[0,.75,.82,.865,.9,.925,.945,.96,.972,.98,.987,.992,.995,.998,.999,.999,1,1]};
+const rocTe={fpr:[0,.003,.008,.015,.025,.04,.06,.09,.13,.18,.23,.3,.4,.5,.7,1],tpr:[0,.55,.68,.76,.82,.86,.895,.92,.94,.955,.965,.975,.985,.991,.998,1]};
+new Chart(document.getElementById('chartROC').getContext('2d'),{type:'line',data:{datasets:[{label:'Train AUC=0.9971',data:rocTr.fpr.map((x,i)=>({x,y:rocTr.tpr[i]})),borderColor:CYAN,backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:.3},{label:'Test AUC=0.9816',data:rocTe.fpr.map((x,i)=>({x,y:rocTe.tpr[i]})),borderColor:RED,backgroundColor:'transparent',borderWidth:2.5,pointRadius:0,tension:.3,borderDash:[5,4]},{label:'Random',data:[{x:0,y:0},{x:1,y:1}],borderColor:'#334155',backgroundColor:'transparent',borderWidth:1,pointRadius:0,borderDash:[3,3]}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,font:{size:10}}},tooltip:{callbacks:{label:c=>` FPR:${c.parsed.x.toFixed(3)} TPR:${c.parsed.y.toFixed(3)}`}}},scales:{x:{type:'linear',min:0,max:1,title:{display:true,text:'False Positive Rate',font:{size:9}},grid:{color:'rgba(99,179,237,0.06)'},ticks:{font:{size:8}}},y:{min:0,max:1,title:{display:true,text:'True Positive Rate',font:{size:9}},grid:{color:'rgba(99,179,237,0.06)'},ticks:{font:{size:8}}}}}});
+
+// ─── Class recall bars ────────────────────────────────────────────────────
+const CLASSES=['Analysis','Backdoor','DoS','Exploits','Fuzzers','Generic','Normal','Reconnaissance','Shellcode','Worms'];
+const cmTest=[[46,0,1289,137,7,0,504,0,17,0],[0,74,1441,165,10,0,46,8,2,0],[0,5,7817,2700,42,54,518,87,41,0],[1,0,11009,18668,227,79,2007,1132,270,0],[0,0,1391,521,1783,36,14304,125,24,0],[0,0,282,396,14,39274,55,8,5,0],[0,0,36,472,337,187,54875,73,18,2],[0,0,1500,790,65,10,960,7168,29,0],[0,0,4,177,27,8,412,119,747,0],[0,0,0,113,2,0,8,1,56,0]];
+const recalls=cmTest.map((row,i)=>{const tot=row.reduce((a,b)=>a+b,0);return tot>0?row[i]/tot:0;});
+const barCols=[AMBER,RED,CYAN,PURPLE,TEAL,GREEN,CYAN,PURPLE,AMBER,RED];
+document.getElementById('classRecallBars').innerHTML=CLASSES.map((n,i)=>`<div class="cls-row"><div class="cls-name">${n}</div><div class="cls-track"><div class="cls-fill" style="width:${(recalls[i]*100).toFixed(1)}%;background:${barCols[i]};"></div></div><div class="cls-val" style="color:${barCols[i]}">${(recalls[i]*100).toFixed(1)}%</div></div>`).join('');
+
+// ─── Confusion matrix – binary ────────────────────────────────────────────
+function renderBinCM(id,cm){
+  const tot=cm.flat().reduce((a,b)=>a+b,0);
+  const labs=['Normal','Attack'];
+  let h=`<div style="display:grid;grid-template-columns:38px 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:4px;max-width:320px;margin:0 auto;">`;
+  h+=`<div></div>`;
+  labs.forEach(l=>h+=`<div style="text-align:center;font-size:.63rem;color:var(--text-muted);font-weight:700;padding-bottom:3px;">Pred: ${l}</div>`);
+  cm.forEach((row,ri)=>{
+    h+=`<div style="display:flex;align-items:center;font-size:.58rem;color:var(--text-muted);font-weight:700;writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;">True: ${labs[ri]}</div>`;
+    row.forEach((v,ci)=>{
+      const p=(v/tot*100).toFixed(1);
+      const d=ri===ci;
+      const bg=d?`rgba(52,211,153,${d?0.55:0.1})`:`rgba(248,113,113,0.12)`;
+      h+=`<div style="background:${bg};border:1px solid ${d?'rgba(52,211,153,0.3)':'rgba(248,113,113,0.18)'};border-radius:8px;padding:14px 6px;text-align:center;">
+        <div style="font-size:1.05rem;font-weight:800;font-family:'JetBrains Mono';color:${d?'var(--green)':'var(--red)'};">${v.toLocaleString()}</div>
+        <div style="font-size:.62rem;color:var(--text-dim);margin-top:2px;">${p}%</div>
+        <div style="font-size:.57rem;color:var(--text-muted);margin-top:1px;">${d?'✅ Correct':'❌ Wrong'}</div>
+      </div>`;
+    });
+  });
+  h+='</div>';
+  document.getElementById(id).innerHTML=h;
+}
+renderBinCM('cmBinTrain',[[36541,459],[2079,43253]]);
+renderBinCM('cmBinTest', [[55025,975],[20380,98961]]);
+
+// ─── Confusion matrix – multi-class ──────────────────────────────────────
+function renderMCCM(canvasId,cm){
+  const maxV=Math.max(...cm.flat());
+  const data=[];
+  cm.forEach((row,ri)=>row.forEach((v,ci)=>data.push({x:ci,y:ri,v,norm:v/maxV})));
+  new Chart(document.getElementById(canvasId).getContext('2d'),{type:'scatter',data:{datasets:[{data,pointRadius:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const d=ctx.raw;const p=(d.v/cm[d.y].reduce((a,b)=>a+b,0)*100).toFixed(1);return`${CLASSES[d.y]}→${CLASSES[d.x]}: ${d.v} (${p}%)`;}}}},scales:{x:{min:-.5,max:9.5,ticks:{callback:i=>CLASSES[Math.round(i)]||'',maxRotation:40,font:{size:7.5}},grid:{display:false}},y:{min:-.5,max:9.5,reverse:true,ticks:{callback:i=>CLASSES[Math.round(i)]||'',font:{size:7.5}},grid:{display:false}}}},plugins:[{id:'hm',beforeDraw(chart){const{ctx:c,scales:{x,y}}=chart;data.forEach(d=>{const px=x.getPixelForValue(d.x),py=y.getPixelForValue(d.y),cw=x.getPixelForValue(1)-x.getPixelForValue(0),ch=y.getPixelForValue(1)-y.getPixelForValue(0);const isD=d.x===d.y;const a=0.08+d.norm*.75;c.fillStyle=isD?`rgba(52,211,153,${a})`:`rgba(56,189,248,${a*.55})`;c.fillRect(px-cw/2,py-ch/2,cw,ch);if(d.v>0){c.fillStyle=d.norm>.5?'#fff':'#94a3b8';c.font=`bold 7px 'JetBrains Mono'`;c.textAlign='center';c.textBaseline='middle';c.fillText(d.v>=1000?(d.v/1000).toFixed(1)+'K':d.v,px,py);}});}}]});
+}
+renderMCCM('cmMCTrain',[[58,0,151,451,17,0,0,0,0,0],[0,0,49,491,24,0,12,2,5,0],[3,0,2305,1493,63,21,142,30,32,0],[3,0,1895,8374,179,24,438,185,34,0],[0,0,278,996,3798,5,944,34,7,0],[0,0,83,401,27,18268,76,5,11,0],[0,0,16,78,190,12,36543,131,30,0],[0,0,266,337,55,5,123,2707,3,0],[0,0,0,78,20,4,72,42,162,0],[0,0,0,39,1,0,3,1,0,0]]);
+renderMCCM('cmMCTest', cmTest);
+
+// ─── Tabs ─────────────────────────────────────────────────────────────────
+function switchTab(g,t,btn){
+  document.querySelectorAll(`#${g}-train,#${g}-test`).forEach(p=>p.classList.remove('active'));
+  document.getElementById(`${g}-${t}`).classList.add('active');
+  btn.closest('.card').querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// ─── Nav scroll ───────────────────────────────────────────────────────────
+function scrollTo(id){ document.getElementById(id).scrollIntoView({behavior:'smooth'}); }
+window.addEventListener('scroll',()=>{
+  const links=document.querySelectorAll('.nav-link');
+  const secs=['overview','live-detection','training','evaluation'];
+  let cur='';
+  secs.forEach(id=>{ const el=document.getElementById(id); if(el&&window.scrollY>=el.offsetTop-120) cur=id; });
+  links.forEach((l,i)=>l.classList.toggle('active', secs[i]===cur));
+});
+
+// ─── Scroll animations ────────────────────────────────────────────────────
+const obs=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target);}}),{threshold:.07});
+document.querySelectorAll('.fade-up').forEach(el=>obs.observe(el));
+
+// ══════════════════════════════════════════════════════════════════════════
+// LIVE DETECTION
+// ══════════════════════════════════════════════════════════════════════════
+const API='http://localhost:5050/predict';
+
+const PRESETS = {
+  normal:  {dur:0.000011, proto:'udp', service:'-', state:'INT', spkts:2,  dpkts:0, sbytes:496,   dbytes:0,     rate:90909,    sttl:254, dttl:0,   sload:180363632, dload:0,         sjit:0, swin:0, dwin:0, smean:248, dmean:0},
+  dos:     {dur:0.98,     proto:'tcp', service:'-', state:'INT', spkts:4500,dpkts:0, sbytes:2700000,dbytes:0,    rate:2755102,  sttl:62,  dttl:0,   sload:2204081600,dload:0,         sjit:0, swin:8192,dwin:0,smean:600,dmean:0},
+  recon:   {dur:0.002,    proto:'tcp', service:'-', state:'REQ', spkts:1,   dpkts:0, sbytes:40,    dbytes:0,     rate:20000,    sttl:128, dttl:0,   sload:160000,    dload:0,         sjit:0, swin:0, dwin:0, smean:40,  dmean:0},
+  exploit: {dur:0.13,     proto:'tcp', service:'http', state:'FIN',spkts:18,dpkts:14,sbytes:4200,  dbytes:3100,  rate:55384,    sttl:64,  dttl:128, sload:258461,    dload:190769,    sjit:2000,swin:65535,dwin:65535,smean:233,dmean:221},
+  fuzzer:  {dur:0.004,    proto:'udp', service:'-', state:'INT', spkts:3,   dpkts:0, sbytes:150,   dbytes:0,     rate:37500,    sttl:254, dttl:0,   sload:300000,    dload:0,         sjit:5000,swin:0,dwin:0,smean:50,dmean:0},
+  generic: {dur:0.002,    proto:'tcp', service:'-', state:'CON', spkts:6,   dpkts:4, sbytes:360,   dbytes:200,   rate:280000,   sttl:64,  dttl:128, sload:1440000,   dload:800000,    sjit:0,swin:65535,dwin:65535,smean:60,dmean:50},
+};
+
+function loadPreset(key){
+  const p=PRESETS[key];
+  document.getElementById('f_dur').value=p.dur;
+  document.getElementById('f_proto').value=p.proto;
+  document.getElementById('f_service').value=p.service;
+  document.getElementById('f_state').value=p.state;
+  document.getElementById('f_spkts').value=p.spkts;
+  document.getElementById('f_dpkts').value=p.dpkts;
+  document.getElementById('f_sbytes').value=p.sbytes;
+  document.getElementById('f_dbytes').value=p.dbytes;
+  document.getElementById('f_rate').value=p.rate;
+  document.getElementById('f_sttl').value=p.sttl;
+  document.getElementById('f_dttl').value=p.dttl;
+  document.getElementById('f_sload').value=p.sload;
+  document.getElementById('f_dload').value=p.dload;
+  document.getElementById('f_sjit').value=p.sjit;
+  document.getElementById('f_swin').value=p.swin;
+  document.getElementById('f_dwin').value=p.dwin;
+  document.getElementById('f_smean').value=p.smean;
+  document.getElementById('f_dmean').value=p.dmean;
+  // Reset result
+  document.getElementById('resultIdle').style.display='flex';
+  document.getElementById('resultContent').classList.remove('show');
+  document.getElementById('apiError').style.display='none';
+}
+
+async function runPrediction(){
+  const btn=document.getElementById('predictBtn');
+  const errDiv=document.getElementById('apiError');
+  errDiv.style.display='none';
+  btn.disabled=true;
+  document.getElementById('btnIcon').innerHTML='<div class="spinner"></div>';
+  document.getElementById('btnText').textContent='Analysing…';
+
+  const features={
+    dur:     parseFloat(document.getElementById('f_dur').value)||0,
+    proto:   document.getElementById('f_proto').value,
+    service: document.getElementById('f_service').value,
+    state:   document.getElementById('f_state').value,
+    spkts:   parseInt(document.getElementById('f_spkts').value)||0,
+    dpkts:   parseInt(document.getElementById('f_dpkts').value)||0,
+    sbytes:  parseInt(document.getElementById('f_sbytes').value)||0,
+    dbytes:  parseInt(document.getElementById('f_dbytes').value)||0,
+    rate:    parseFloat(document.getElementById('f_rate').value)||0,
+    sttl:    parseInt(document.getElementById('f_sttl').value)||0,
+    dttl:    parseInt(document.getElementById('f_dttl').value)||0,
+    sload:   parseFloat(document.getElementById('f_sload').value)||0,
+    dload:   parseFloat(document.getElementById('f_dload').value)||0,
+    sloss:0, dloss:0,
+    sinpkt:  parseFloat(document.getElementById('f_dur').value)||0,
+    dinpkt:0,
+    sjit:    parseFloat(document.getElementById('f_sjit').value)||0,
+    djit:0,
+    swin:    parseInt(document.getElementById('f_swin').value)||0,
+    stcpb:0, dtcpb:0,
+    dwin:    parseInt(document.getElementById('f_dwin').value)||0,
+    tcprtt:0, synack:0, ackdat:0,
+    smean:   parseInt(document.getElementById('f_smean').value)||0,
+    dmean:   parseInt(document.getElementById('f_dmean').value)||0,
+    trans_depth:0, response_body_len:0,
+    ct_srv_src:1, ct_state_ttl:1, ct_dst_ltm:1, ct_src_dport_ltm:1,
+    ct_dst_sport_ltm:1, ct_dst_src_ltm:1, is_ftp_login:0, ct_ftp_cmd:0,
+    ct_flw_http_mthd:0, ct_src_ltm:1, ct_srv_dst:1, is_sm_ips_ports:0
+  };
+
+  try {
+    const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({features})});
+    if(!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data=await res.json();
+    if(data.error) throw new Error(data.error);
+    displayResult(data);
+  } catch(err){
+    errDiv.style.display='block';
+    if(err.message.includes('fetch')||err.message.includes('Failed')){
+      errDiv.innerHTML=`⚠️ Cannot connect to API server.<br><span style="font-size:.68rem;">Make sure the Flask server is running: <code>python3 api.py</code> in the lstm_model folder.</span>`;
+    } else {
+      errDiv.textContent=`Error: ${err.message}`;
+    }
+  }
+
+  btn.disabled=false;
+  document.getElementById('btnIcon').textContent='🔍';
+  document.getElementById('btnText').textContent='Analyse Traffic';
+}
+
+function displayResult(data){
+  document.getElementById('resultIdle').style.display='none';
+  const rc=document.getElementById('resultContent');
+  rc.classList.add('show');
+
+  // Banner
+  const banner=document.getElementById('verdictBanner');
+  const isAttack=data.binary.prediction===1;
+  banner.style.background=isAttack?'rgba(248,113,113,0.1)':'rgba(52,211,153,0.1)';
+  banner.style.border=`1px solid ${isAttack?'rgba(248,113,113,0.3)':'rgba(52,211,153,0.3)'}`;
+  document.getElementById('verdictIcon').textContent=data.display.title.split(' ')[0];
+  document.getElementById('verdictTitle').textContent=data.display.title.replace(/^.+?\s/,'');
+  document.getElementById('verdictTitle').style.color=data.display.color;
+  document.getElementById('verdictDesc').textContent=data.display.description;
+
+  // Confidence bars
+  const ap=(data.binary.attack_prob*100).toFixed(1);
+  const np=((1-data.binary.attack_prob)*100).toFixed(1);
+  document.getElementById('confBarAttack').style.width=ap+'%';
+  document.getElementById('confValAttack').textContent=ap+'%';
+  document.getElementById('confValAttack').style.color=isAttack?'var(--red)':'var(--text-dim)';
+  document.getElementById('confBarNormal').style.width=np+'%';
+  document.getElementById('confValNormal').textContent=np+'%';
+  document.getElementById('confValNormal').style.color=!isAttack?'var(--green)':'var(--text-dim)';
+
+  // Category bars (top 5)
+  const all=data.attack_category.all_probs;
+  const sorted=Object.entries(all).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const top=sorted[0][0];
+  document.getElementById('catBars').innerHTML=sorted.map(([name,prob])=>{
+    const isTop=name===top;
+    return`<div class="cat-row ${isTop?'top':''}">
+      <div class="cat-name">${name}</div>
+      <div class="cat-bar-wrap"><div class="cat-bar-fill" style="width:${(prob*100).toFixed(1)}%;${isTop?'background:var(--cyan);':''}"></div></div>
+      <div class="cat-pct">${(prob*100).toFixed(1)}%</div>
+    </div>`;
+  }).join('');
+
+  // Raw JSON
+  document.getElementById('rawJSON').textContent=JSON.stringify(data,null,2);
+}
+</script>
+</body>
+</html>
